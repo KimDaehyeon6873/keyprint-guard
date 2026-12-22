@@ -1199,6 +1199,101 @@ unit('macOS NFD Conjoining Hangul Jamo (U+1100..U+11FF), Space/Period commit & N
   check(out.inputMode === 'keyboard', `macOS NFD mode=${out.inputMode}`);
 });
 
+unit('Safari 27+ Hangul IME (insertReplacementText with isComposing=false + input-before-keydown) preserves all 22 digraphs', () => {
+  const { el, rec } = newRecorder();
+  // Exact real-world event pattern from Safari 27.3 ("안녕하세요 반가워요" = 23 keys, 22 digraphs, including 연음 & rollover)
+  const rows = [
+    ['input', 7108, { inputType: 'insertText', value: 'ㅇ' }],
+    ['keydown', 7089, { key: 'ㅇ', code: 'KeyD', keyCode: 229, isComposing: false }],
+    ['keyup', 7184, { key: 'ㅇ', code: 'KeyD', keyCode: 68 }],
+    ['input', 7207, { inputType: 'insertReplacementText', value: '아' }],
+    ['keydown', 7192, { key: 'ㅏ', code: 'KeyK', keyCode: 229, isComposing: false }],
+    ['keyup', 7252, { key: 'ㅏ', code: 'KeyK', keyCode: 75 }],
+    ['input', 7290, { inputType: 'insertReplacementText', value: '안' }],
+    ['keydown', 7272, { key: 'ㄴ', code: 'KeyS', keyCode: 229, isComposing: false }],
+    ['keyup', 7339, { key: 'ㄴ', code: 'KeyS', keyCode: 83 }],
+    ['input', 7441, { inputType: 'insertReplacementText', value: '안' }],
+    ['input', 7446, { inputType: 'insertText', value: '안ㄴ' }],
+    ['keydown', 7422, { key: 'ㄴ', code: 'KeyS', keyCode: 229, isComposing: false }],
+    ['keyup', 7497, { key: 'ㄴ', code: 'KeyS', keyCode: 83 }],
+    ['input', 7529, { inputType: 'insertReplacementText', value: '안녀' }],
+    ['keydown', 7509, { key: 'ㅕ', code: 'KeyU', keyCode: 229, isComposing: false }],
+    ['keyup', 7573, { key: 'ㅕ', code: 'KeyU', keyCode: 85 }],
+    ['input', 7626, { inputType: 'insertReplacementText', value: '안녕' }],
+    ['keydown', 7604, { key: 'ㅇ', code: 'KeyD', keyCode: 229, isComposing: false }],
+    ['keyup', 7677, { key: 'ㅇ', code: 'KeyD', keyCode: 68 }],
+    ['input', 7740, { inputType: 'insertReplacementText', value: '안녕' }],
+    ['input', 7748, { inputType: 'insertText', value: '안녕ㅎ' }],
+    ['keydown', 7721, { key: 'ㅎ', code: 'KeyG', keyCode: 229, isComposing: false }],
+    ['keyup', 7801, { key: 'ㅎ', code: 'KeyG', keyCode: 71 }],
+    ['input', 7831, { inputType: 'insertReplacementText', value: '안녕하' }],
+    ['keydown', 7812, { key: 'ㅏ', code: 'KeyK', keyCode: 229, isComposing: false }],
+    ['keyup', 7868, { key: 'ㅏ', code: 'KeyK', keyCode: 75 }],
+    ['input', 8051, { inputType: 'insertReplacementText', value: '안녕핫' }],
+    ['keydown', 8026, { key: 'ㅅ', code: 'KeyT', keyCode: 229, isComposing: false }],
+    ['keyup', 8088, { key: 'ㅅ', code: 'KeyT', keyCode: 84 }],
+    ['input', 8157, { inputType: 'insertReplacementText', value: '안녕하' }],
+    ['input', 8165, { inputType: 'insertText', value: '안녕하세' }],
+    ['keydown', 8136, { key: 'ㅔ', code: 'KeyP', keyCode: 229, isComposing: false }],
+    ['keyup', 8187, { key: 'ㅔ', code: 'KeyP', keyCode: 80 }],
+    ['input', 8264, { inputType: 'insertReplacementText', value: '안녕하셍' }],
+    ['keydown', 8246, { key: 'ㅇ', code: 'KeyD', keyCode: 229, isComposing: false }],
+    ['keyup', 8333, { key: 'ㅇ', code: 'KeyD', keyCode: 68 }],
+    ['input', 8373, { inputType: 'insertReplacementText', value: '안녕하세' }],
+    ['input', 8382, { inputType: 'insertText', value: '안녕하세요' }],
+    ['keydown', 8357, { key: 'ㅛ', code: 'KeyY', keyCode: 229, isComposing: false }],
+    ['keyup', 8417, { key: 'ㅛ', code: 'KeyY', keyCode: 89 }],
+    ['input', 8537, { inputType: 'insertReplacementText', value: '안녕하세요' }],
+    ['keydown', 8522, { key: ' ', code: 'Space', keyCode: 32, isComposing: false }],
+    ['input', 8549, { inputType: 'insertText', value: '안녕하세요 ' }],
+    ['keyup', 8601, { key: ' ', code: 'Space', keyCode: 32 }],
+    ['input', 8738, { inputType: 'insertText', value: '안녕하세요 ㅂ' }],
+    ['keydown', 8721, { key: 'ㅂ', code: 'KeyQ', keyCode: 229, isComposing: false }],
+    ['keyup', 8793, { key: 'ㅂ', code: 'KeyQ', keyCode: 81 }],
+    ['input', 8846, { inputType: 'insertReplacementText', value: '안녕하세요 바' }],
+    ['keydown', 8832, { key: 'ㅏ', code: 'KeyK', keyCode: 229, isComposing: false }],
+    ['keyup', 8887, { key: 'ㅏ', code: 'KeyK', keyCode: 75 }],
+    ['input', 8925, { inputType: 'insertReplacementText', value: '안녕하세요 반' }],
+    ['keydown', 8911, { key: 'ㄴ', code: 'KeyS', keyCode: 229, isComposing: false }],
+    ['keyup', 8989, { key: 'ㄴ', code: 'KeyS', keyCode: 83 }],
+    ['input', 9139, { inputType: 'insertReplacementText', value: '안녕하세요 반' }],
+    ['input', 9151, { inputType: 'insertText', value: '안녕하세요 반ㄱ' }],
+    ['keydown', 9115, { key: 'ㄱ', code: 'KeyR', keyCode: 229, isComposing: false }],
+    ['keyup', 9168, { key: 'ㄱ', code: 'KeyR', keyCode: 82 }],
+    ['input', 9213, { inputType: 'insertReplacementText', value: '안녕하세요 반가' }],
+    ['keydown', 9196, { key: 'ㅏ', code: 'KeyK', keyCode: 229, isComposing: false }],
+    ['keyup', 9251, { key: 'ㅏ', code: 'KeyK', keyCode: 75 }],
+    ['input', 9350, { inputType: 'insertReplacementText', value: '안녕하세요 반강' }],
+    ['keydown', 9334, { key: 'ㅇ', code: 'KeyD', keyCode: 229, isComposing: false }],
+    ['keyup', 9426, { key: 'ㅇ', code: 'KeyD', keyCode: 68 }],
+    ['input', 9457, { inputType: 'insertReplacementText', value: '안녕하세요 반가' }],
+    ['input', 9465, { inputType: 'insertText', value: '안녕하세요 반가우' }],
+    ['keydown', 9438, { key: 'ㅜ', code: 'KeyN', keyCode: 229, isComposing: false }],
+    ['keyup', 9489, { key: 'ㅜ', code: 'KeyN', keyCode: 78 }],
+    ['input', 9580, { inputType: 'insertReplacementText', value: '안녕하세요 반가워' }],
+    ['keydown', 9564, { key: 'ㅓ', code: 'KeyJ', keyCode: 229, isComposing: false }],
+    ['keyup', 9623, { key: 'ㅓ', code: 'KeyJ', keyCode: 74 }],
+    ['input', 9778, { inputType: 'insertReplacementText', value: '안녕하세요 반가웡' }],
+    ['keydown', 9754, { key: 'ㅇ', code: 'KeyD', keyCode: 229, isComposing: false }],
+    ['input', 9844, { inputType: 'insertReplacementText', value: '안녕하세요 반가워' }],
+    ['input', 9852, { inputType: 'insertText', value: '안녕하세요 반가워요' }],
+    ['keydown', 9833, { key: 'ㅛ', code: 'KeyY', keyCode: 229, isComposing: false }],
+    ['keyup', 9841, { key: 'ㅇ', code: 'KeyD', keyCode: 68 }],
+    ['keyup', 9893, { key: 'ㅛ', code: 'KeyY', keyCode: 89 }],
+  ];
+  for (const [type, t, props] of rows) {
+    if (type === 'input') setValue(el, t, props.value, props.inputType);
+    else el.dispatchEvent(makeEvent(type, props, t));
+  }
+  const out = rec.extractCleanStroke();
+  check(out.cleanDigraphCount === 22, `Safari 27.3 digraphs=${out.cleanDigraphCount}`);
+  check(out.backspaceCount === 0, `Safari 27.3 backspaces=${out.backspaceCount}`);
+  check(rec.stack.length === 23 && rec.stack.every((s) => !s.synthetic), 'Safari 27.3 zero synthetic strokes');
+  check(!out.stroke.stitchFlags.some(Boolean), 'Safari 27.3 zero false stitches');
+  check(out.inputMode === 'keyboard', `Safari 27.3 mode=${out.inputMode}`);
+  check(close(out.stroke.uds.at(-1), -0.008, 1e-6), `Safari 27.3 rollover preserved: ud=${out.stroke.uds.at(-1)}`);
+});
+
 // Verify async sha256Hex matches Node crypto too
 const asyncDigest = await sha256Hex(new TextEncoder().encode('keyprint-guard-v4'));
 check(

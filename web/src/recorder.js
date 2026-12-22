@@ -273,6 +273,9 @@ export class SmartKeystrokeRecorder {
         const raw = { kind: 'bs', side: null, t: now, up: null, rep: Boolean(e.repeat), direction: forward ? 'Forward' : 'Backward' };
         if (!e.repeat) this._markDown(code || e.key, { raw });
         this.pendingKeyDeletes.push(raw);
+        if (this.imeChain && this.imeChain.events.length === 1) {
+          this._resolveImeChain();
+        }
         return;
       }
 
@@ -301,9 +304,9 @@ export class SmartKeystrokeRecorder {
         return;
       }
 
-      // macOS Safari/WebKit dispatches `beforeinput` + `input` slightly BEFORE `keydown` when
-      // starting Hangul composition: upgrade that fresh soft jamo stroke in-place instead of
-      // leaving a dangling pendingKeyStroke that shifts subsequent keys in the word off-by-one.
+      // macOS Safari/WebKit dispatches `beforeinput` + `input` BEFORE `keydown` during Hangul
+      // composition (and `keydown.timeStamp` is the earlier hardware HID timestamp): upgrade that
+      // fresh soft jamo stroke in-place instead of leaving a dangling pendingKeyStroke.
       const tail = this.stack.length > 0 ? this.stack[this.stack.length - 1] : null;
       if (
         tail &&
@@ -311,11 +314,19 @@ export class SmartKeystrokeRecorder {
         !tail.synthetic &&
         tail.code === null &&
         HANGUL_JAMO_RE.test(tail.char || '') &&
+        (!char || !HANGUL_JAMO_RE.test(char) || tail.char === char) &&
         /^Key[A-Z]$/.test(code) &&
         this.pendingKeyStrokes.length === 0 &&
         !this.imeChain &&
-        Math.abs(now - tail.downTime) <= IME_PAIR_MS
+        now - tail.downTime <= IME_PAIR_MS &&
+        tail.downTime - now <= IME_COMPOSITION_PAIR_MS
       ) {
+        const prevDown = this.stack.length >= 2 ? this.stack[this.stack.length - 2].downTime : -Infinity;
+        if (now > prevDown) {
+          tail.downTime = now;
+          if (this.firstDownTime === null || this.stack.length === 1) this.firstDownTime = now;
+          this.lastDownTime = now;
+        }
         tail.code = code;
         tail.key = code;
         tail.source = 'key';
@@ -395,6 +406,15 @@ export class SmartKeystrokeRecorder {
       const pairWindow = isCompChain ? IME_COMPOSITION_PAIR_MS : IME_PAIR_MS;
       if (now - last.t <= pairWindow && this.pendingKeyDeletes.length === 0 && !consecutiveDeletes) {
         this.imeChain.events.push({ t: now, keys: nextKeys, inputType });
+        // Once the moved Hangul consonant is re-inserted and nextKeys strictly extends prevKeys,
+        // settle immediately so a subsequent Safari post-input `keydown` can bind to the new jamo.
+        if (
+          nextKeys.length > this.prevKeys.length &&
+          this.prevKeys.every((key, i) => nextKeys[i] === key)
+        ) {
+          this._resolveImeChain();
+          return;
+        }
         this._armImeTimer(pairWindow);
         return;
       }
@@ -468,7 +488,18 @@ export class SmartKeystrokeRecorder {
     }
 
     const times = addedTimes || added.map(() => now);
-    const externalText = ['insertReplacementText', 'insertFromPaste', 'insertFromDrop'].includes(inputType) || inputType.startsWith('history');
+    // Safari 27+ reports Hangul composition extensions ("ㅇ" -> "아" -> "안") as `insertReplacementText`
+    // with `isComposing === false`; in 2-beolsik keystroke space these are pure Hangul jamo appends (`removed === 0`),
+    // whereas autocorrect ("teh" -> "the") replaces prior keys (`removed > 0`) or inserts non-jamo words.
+    const safariHangulAppend =
+      inputType === 'insertReplacementText' &&
+      removed === 0 &&
+      added.length > 0 &&
+      added.every((ch) => HANGUL_JAMO_RE.test(ch));
+    const externalText =
+      (inputType === 'insertReplacementText' && !safariHangulAppend) ||
+      ['insertFromPaste', 'insertFromDrop'].includes(inputType) ||
+      inputType.startsWith('history');
     const bulk = (added.length > 1 && new Set(times).size !== times.length) ||
       (isReplacement && !composition) || externalText;
     const inserted = added.map((char, i) => {
