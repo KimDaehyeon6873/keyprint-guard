@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const upstream = 'https://github.com/qwertypotter6873/keyprint-guard.git';
+const upstream = 'https://github.com/KimDaehyeon6873/keyprint-guard.git';
 const liveMain = '4afdaa2a4a3e6063a6cfbeb82b893481866dd471';
 const reviewedCandidate = 'e7529d3f6be9b89f5f71a6958dadaa887e113c8f';
 const schema = 'keyprint-korean-eval/v1';

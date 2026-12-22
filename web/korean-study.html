@@ -44,7 +44,7 @@
           </tbody>
         </table>
         <p>보류 기준을 적용하기 전 1위 정답률은 58.61%(무작위 추측 20%의 약 2.9배)이며, 기존 공개본과의 차이(−2.66%p, 학생 단위 95% 신뢰구간 −11.74%p~+6.81%p)는 통계적으로 유의미하지 않습니다. 대신 1·2위 격차 조건을 추가함으로써 다른 등록자로 잘못 지목하는 비율을 0.60%로, 미등록 외부인 오수락을 72.47%에서 12.70%로 크게 낮췄습니다.</p>
-        <p>평가 전 데이터 감사에서 국어 키보드 원본 9,677건(865명) 중 이벤트 시각까지 완전히 중복된 59개 그룹(319건)을 전량 제외해 9,358건(849명)만 남겼습니다. 중복 제거 후 다른 날짜 기록이 남은 학생은 0명이어서 당일 평가로 한정했습니다. <a href="https://github.com/qwertypotter6873/keyprint-guard/blob/963e62c9c32b928d502e457542270677c5e4a97d/research/korean-typing/README.md#2-ai-hub-자료-확인과-중복-제거">데이터 정제 과정 상세</a></p>
+        <p>평가 전 데이터 감사에서 국어 키보드 원본 9,677건(865명) 중 이벤트 시각까지 완전히 중복된 59개 그룹(319건)을 전량 제외해 9,358건(849명)만 남겼습니다. 중복 제거 후 다른 날짜 기록이 남은 학생은 0명이어서 당일 평가로 한정했습니다. <a href="https://github.com/KimDaehyeon6873/keyprint-guard/blob/963e62c9c32b928d502e457542270677c5e4a97d/research/korean-typing/README.md#2-ai-hub-자료-확인과-중복-제거">데이터 정제 과정 상세</a></p>
       </section>
       <section id="fact" aria-labelledby="results-title">
         <h2 id="results-title">FACT 스마트폰 한국어·영어 비교</h2>
@@ -66,7 +66,7 @@
         <p>비교 후보를 50명 전원으로 늘리면 1위 정답률은 기존 25.2%, 현재 버전(PR #5) 26.8%로 낮아지고 오픈셋 판정은 250/250건 모두 보류했습니다. 반대로 5명 후보에서 평균 약 235타인 원래 기록 전체를 사용하면 1위 정답률은 기존 84.0%, 현재 버전 85.6%까지 높아졌습니다.</p>
 
 <!-- korean-results:end -->
-        <p>같은 50명의 영어 타건에서는 1위 정답률이 기존 75.2%, 현재 배포본(PR #5) 72.0%였으며, 현재 버전의 정답 수락은 10.4%, 타 등록자 오인식은 0.4%, 미등록 외부인 오수락은 4.4%였습니다. <a href="https://github.com/qwertypotter6873/keyprint-guard/blob/963e62c9c32b928d502e457542270677c5e4a97d/research/korean-typing/fact-en-ko-comparison.json">FACT 한국어·영어 전체 집계</a></p>
+        <p>같은 50명의 영어 타건에서는 1위 정답률이 기존 75.2%, 현재 배포본(PR #5) 72.0%였으며, 현재 버전의 정답 수락은 10.4%, 타 등록자 오인식은 0.4%, 미등록 외부인 오수락은 4.4%였습니다. <a href="https://github.com/KimDaehyeon6873/keyprint-guard/blob/963e62c9c32b928d502e457542270677c5e4a97d/research/korean-typing/fact-en-ko-comparison.json">FACT 한국어·영어 전체 집계</a></p>
       </section>
       <section id="acceptance" aria-labelledby="acceptance-title">
         <h2 id="acceptance-title">수락 간격 완화에 따른 오수락 트레이드오프</h2>
@@ -89,13 +89,13 @@
       <section id="decision" aria-labelledby="decision-title">
         <h2 id="decision-title">데모에 적용한 판단</h2>
         <p>참가자가 모두 등록한 상태에서 체험할 때는 순위 정보가 유용하고, 미등록 외부인이 섞일 수 있는 환경에서는 엄격한 보류 기준이 필요합니다. 이에 비교 후보가 2명 이상이면 화면에 <strong>예상 작성자 1위</strong> 이름과 함께 미등록 가능성을 반영한 <strong>판정 수락</strong> 또는 <strong>판정 보류</strong>를 분리해 표시합니다(후보가 1명일 때는 1:1 리듬 일치도를 비교합니다).</p>
-        <p>동일한 인코더 위에서 코호트 보정 전 코사인 점수(60.30%)와 한국어 순위 가중치 학습 점수(62.05%)도 실험했으나 데이터셋마다 우열이 엇갈리고 신뢰구간이 0을 포함해, 데모에는 과적합 위험이 없는 기존 정규화 점수를 유지했습니다. <a href="https://github.com/qwertypotter6873/keyprint-guard/blob/963e62c9c32b928d502e457542270677c5e4a97d/research/korean-typing/ranking-pilot.json">순위 점수 파일럿 상세</a></p>
+        <p>동일한 인코더 위에서 코호트 보정 전 코사인 점수(60.30%)와 한국어 순위 가중치 학습 점수(62.05%)도 실험했으나 데이터셋마다 우열이 엇갈리고 신뢰구간이 0을 포함해, 데모에는 과적합 위험이 없는 기존 정규화 점수를 유지했습니다. <a href="https://github.com/KimDaehyeon6873/keyprint-guard/blob/963e62c9c32b928d502e457542270677c5e4a97d/research/korean-typing/ranking-pilot.json">순위 점수 파일럿 상세</a></p>
         <p>본 결과는 스마트기기 화면 키보드의 눌림 간격에 대한 오프라인 측정치이며, PC 물리 두벌식 키보드·실시간 브라우저 한글 조합·장기 날짜 변화에 대한 일반화는 별도 측정이 필요합니다.</p>
       </section>
       <section aria-labelledby="sources-title">
         <h2 id="sources-title">연구 기록과 자료</h2>
         <ul class="study-links">
-          <li><a href="https://github.com/qwertypotter6873/keyprint-guard/tree/963e62c9c32b928d502e457542270677c5e4a97d/research/korean-typing">자료 탐색·평가 방법·재현 코드와 집계</a></li>
+          <li><a href="https://github.com/KimDaehyeon6873/keyprint-guard/tree/963e62c9c32b928d502e457542270677c5e4a97d/research/korean-typing">자료 탐색·평가 방법·재현 코드와 집계</a></li>
           <li><a href="https://www.aihub.or.kr/aihubdata/data/view.do?currMenu=115&amp;dataSetSn=71518&amp;topMenu=100">AI Hub 71518 데이터 설명</a></li>
           <li><a href="https://doi.org/10.1016/j.patcog.2020.107556">FACT 논문과 공개 부록</a></li>
         </ul>

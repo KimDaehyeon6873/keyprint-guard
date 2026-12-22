@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const README_PATH = path.join(ROOT_DIR, 'README.md');
 const DEFAULT_PDF_OUT_PATH = path.join(ROOT_DIR, '포트폴리오_201935607_김대현.pdf');
-const GITHUB_REPO_BASE = 'https://github.com/qwertypotter6873/keyprint-guard';
+const GITHUB_REPO_BASE = 'https://github.com/KimDaehyeon6873/keyprint-guard';
 function sourceRevision() {
   const metadata = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'submission.json'), 'utf8'));
   const archived = metadata.github_url?.match(/\/tree\/([a-f0-9]{40})\/?$/)?.[1];

@@ -3,7 +3,7 @@
 > **비밀번호 문자열이 유출되어 타인이 똑같이 입력하더라도, 키를 누르고 떼는 미세한 손가락 리듬만으로 구별할 수 있을까?**
 > 직접 설계·학습한 `64차원` 단위 초구면 인코더 두 개(`KeyPrintNet` 17채널·9채널)를 브라우저 내부(`ONNX Runtime Web WASM`)에서 실시간 구동해 **① 유출 암호 침입 차단**(1:1 검증)과 **② 자유 문장 작성자 식별**(1:N 분류)을 서버 전송 없이 수행하는 행동 생체인식 프로젝트입니다.
 
-[정식 데모 · GitHub Pages](https://qwertypotter6873.github.io/keyprint-guard/) · [검증 완료 학습·평가 노트북](notebooks/keyprint_training_pipeline.ipynb) · [공식 평가 리포트](models/evaluation_report.json) · [한국어 타건 연구 기록](research/korean-typing/README.md) · [다기기 실측 · 문자열 보정 연구](research/cross-device-and-calibration/README.md)
+[정식 데모 · GitHub Pages](https://kimdaehyeon6873.github.io/keyprint-guard/) · [검증 완료 학습·평가 노트북](notebooks/keyprint_training_pipeline.ipynb) · [공식 평가 리포트](models/evaluation_report.json) · [한국어 타건 연구 기록](research/korean-typing/README.md) · [다기기 실측 · 문자열 보정 연구](research/cross-device-and-calibration/README.md)
 
 ---
 
@@ -14,8 +14,8 @@
 | **과목명** | 기계학습 프로그래밍 (기말 포트폴리오 프로젝트) |
 | **학번 / 이름** | `201935607` / **김대현** |
 | **프로젝트명** | **KeyPrint Guard & Arena**: 키스트로크 다이나믹스 생체 임베딩 기반 실시간 해커 침입 차단(1:1) 및 타자연습 인물 자동 분류(1:N) 시스템 |
-| **GitHub 저장소** | [https://github.com/qwertypotter6873/keyprint-guard](https://github.com/qwertypotter6873/keyprint-guard) |
-| **배포 데모 URL** | [https://qwertypotter6873.github.io/keyprint-guard/](https://qwertypotter6873.github.io/keyprint-guard/) ([배포 리비전·ONNX 체크섬](https://qwertypotter6873.github.io/keyprint-guard/build-info.json)) |
+| **GitHub 저장소** | [https://github.com/KimDaehyeon6873/keyprint-guard](https://github.com/KimDaehyeon6873/keyprint-guard) |
+| **배포 데모 URL** | [https://kimdaehyeon6873.github.io/keyprint-guard/](https://kimdaehyeon6873.github.io/keyprint-guard/) ([배포 리비전·ONNX 체크섬](https://kimdaehyeon6873.github.io/keyprint-guard/build-info.json)) |
 | **데이터 유형** | 시계열·정형 행동 생체 신호 (`Tabular & Temporal Behavioral Biometrics`) |
 | **학습 방식** | **직접 학습 (`Scratch + Deep Metric Learning`)** — 다중 코퍼스·가변 길이 시퀀스 통합 각도 메트릭 러닝 |
 | **비교 및 제안 모델** | ① `ScaledManhattanDetector` (통계 베이스라인) · ② `Vanilla1DCNN` 기본형 및 통제 변형(`+증강`, `+AS-Norm`) · ③ **`KeyPrintNet` 9채널 / 17채널** (제안 모델, 최종 채택) |
@@ -443,7 +443,7 @@ AI Hub 중학생 국어 서술형 답안(평가용 `VS` 분할 `46`명)에서도
 
 ## 6. 서비스 프로토타입
 
-별도 백엔드 추론 서버 없이 브라우저 내부에서 문장용 `17채널`(`599 KiB`)과 비밀번호용 `9채널`(`592 KiB`) ONNX 인코더를 직접 로드해 추론합니다. ([웹 소스코드](web) · [정식 배포 데모](https://qwertypotter6873.github.io/keyprint-guard/))
+별도 백엔드 추론 서버 없이 브라우저 내부에서 문장용 `17채널`(`599 KiB`)과 비밀번호용 `9채널`(`592 KiB`) ONNX 인코더를 직접 로드해 추론합니다. ([웹 소스코드](web) · [정식 배포 데모](https://kimdaehyeon6873.github.io/keyprint-guard/))
 
 **빠른 체험 순서**
 1. **타자연습 인물 식별 (`Arena` 탭)**: **한국어·영어 샘플로 체험**을 누르면 현재 선택한 언어의 사전 등록 실측 샘플 4명(한국어 FACT 4명 · 영어 KeyRecs 4명)과 즉시 비교할 수 있습니다. 직접 비교하려면 같은 언어로 2명 이상이 각 5문장을 등록한 뒤, 한 사람이 안내되는 새 문장 2개를 타이핑하면 **예상 작성자 1위 이름**과 미등록자 가능성을 반영한 **수락 / 보류** 판정이 함께 표시됩니다.
@@ -498,8 +498,8 @@ AI Hub 중학생 국어 서술형 답안(평가용 `VS` 분할 `46`명)에서도
 
 ## 7. 배포
 
-- **정식 공개 URL (`GitHub Pages`)**: [https://qwertypotter6873.github.io/keyprint-guard/](https://qwertypotter6873.github.io/keyprint-guard/) (`main` 브랜치 병합 시 GitHub Actions가 자동 빌드·검증·배포, [배포 리비전·ONNX 체크섬 확인](https://qwertypotter6873.github.io/keyprint-guard/build-info.json))
-- **공개 GitHub 저장소**: [https://github.com/qwertypotter6873/keyprint-guard](https://github.com/qwertypotter6873/keyprint-guard)
+- **정식 공개 URL (`GitHub Pages`)**: [https://kimdaehyeon6873.github.io/keyprint-guard/](https://kimdaehyeon6873.github.io/keyprint-guard/) (`main` 브랜치 병합 시 GitHub Actions가 자동 빌드·검증·배포, [배포 리비전·ONNX 체크섬 확인](https://kimdaehyeon6873.github.io/keyprint-guard/build-info.json))
+- **공개 GitHub 저장소**: [https://github.com/KimDaehyeon6873/keyprint-guard](https://github.com/KimDaehyeon6873/keyprint-guard)
 
 ### 7.1 Zero-Server 브라우저 로컬 추론 아키텍처 채택 이유
 1. **원시 타건 프라이버시 및 무서버 운영**: 학습한 두 모델을 `ONNX (Opset 17)`로 변환해 브라우저 `ONNX Runtime Web`(단일 스레드 `WASM SIMD`)에서 실행하므로, 별도 GPU/CPU 추론 서버 비용 없이 정적 호스팅만으로 상시 운영됩니다.

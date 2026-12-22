@@ -9,7 +9,7 @@ import subprocess
 MAIN = '4afdaa2a4a3e6063a6cfbeb82b893481866dd471'
 PR = 'b999eccc0d0adbba2e0b386443f290cd4fb728c5'
 EARLY = 'e7529d3f6be9b89f5f71a6958dadaa887e113c8f'
-UPSTREAM = 'https://github.com/qwertypotter6873/keyprint-guard.git'
+UPSTREAM = 'https://github.com/KimDaehyeon6873/keyprint-guard.git'
 FACT_PROTOCOLS = {
     'en': ((3, 5), (1, 7), (211.81, 211.68)),
     'ko': ((4, 6), (2, 8), (235.11, 235.26)),
