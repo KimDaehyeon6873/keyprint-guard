@@ -11,6 +11,7 @@ const PENDING_TTL_MS = 1000;
 // iOS / Samsung Korean keyboards and Safari replace the composing syllable this way, and a final
 // consonant moving to the next syllable (간 + ㅏ → 가나) can pass through an intermediate "가".
 const IME_PAIR_MS = 30;
+const IME_COMPOSITION_PAIR_MS = 250;
 const HANGUL_JAMO_RE = /[\u1100-\u11ff\u3130-\u318f]/;
 const NON_ALPHA_CODE_CHARS = {
   Space: ' ',
@@ -300,6 +301,31 @@ export class SmartKeystrokeRecorder {
         return;
       }
 
+      // macOS Safari/WebKit dispatches `beforeinput` + `input` slightly BEFORE `keydown` when
+      // starting Hangul composition: upgrade that fresh soft jamo stroke in-place instead of
+      // leaving a dangling pendingKeyStroke that shifts subsequent keys in the word off-by-one.
+      const tail = this.stack.length > 0 ? this.stack[this.stack.length - 1] : null;
+      if (
+        tail &&
+        tail.source === 'input' &&
+        !tail.synthetic &&
+        tail.code === null &&
+        HANGUL_JAMO_RE.test(tail.char || '') &&
+        /^Key[A-Z]$/.test(code) &&
+        this.pendingKeyStrokes.length === 0 &&
+        !this.imeChain &&
+        Math.abs(now - tail.downTime) <= IME_PAIR_MS
+      ) {
+        tail.code = code;
+        tail.key = code;
+        tail.source = 'key';
+        tail.label = formatKeyLabel(tail.char || '', code);
+        const raw = { kind: 'char', side: null, t: tail.downTime, up: null, rep: false };
+        this.rawEvents.push(raw);
+        this._markDown(code, { stroke: tail, raw });
+        return;
+      }
+
       const stroke = this._makeStroke({ code, char, t: now, source: 'key' });
       // Capital letters: was it typed with CapsLock or with Shift? (a stable personal habit)
       if (/^[A-Z]$/.test(e.key || '')) {
@@ -361,9 +387,15 @@ export class SmartKeystrokeRecorder {
     if (this.imeChain) {
       const last = this.imeChain.events[this.imeChain.events.length - 1];
       const consecutiveDeletes = inputType.endsWith('Backward') && last.inputType.endsWith('Backward');
-      if (now - last.t <= IME_PAIR_MS && this.pendingKeyDeletes.length === 0 && !consecutiveDeletes) {
+      const firstType = this.imeChain.events[0].inputType || '';
+      const isCompChain =
+        firstType === 'deleteCompositionText' ||
+        firstType === 'deleteByComposition' ||
+        inputType.includes('Composition');
+      const pairWindow = isCompChain ? IME_COMPOSITION_PAIR_MS : IME_PAIR_MS;
+      if (now - last.t <= pairWindow && this.pendingKeyDeletes.length === 0 && !consecutiveDeletes) {
         this.imeChain.events.push({ t: now, keys: nextKeys, inputType });
-        this._armImeTimer();
+        this._armImeTimer(pairWindow);
         return;
       }
       this._resolveImeChain();
@@ -375,13 +407,13 @@ export class SmartKeystrokeRecorder {
       this.prevKeys.slice(diff.start, diff.end).some((key) => HANGUL_JAMO_RE.test(key));
     if (this.pendingKeyDeletes.length === 0 && (compositionDelete || hangulShortened)) {
       this.imeChain = { selection, events: [{ t: now, keys: nextKeys, inputType }], timer: null };
-      this._armImeTimer();
+      this._armImeTimer(compositionDelete ? IME_COMPOSITION_PAIR_MS : IME_PAIR_MS);
       return;
     }
     this._applyDiff(diff, nextKeys, now, inputType);
   }
 
-  _armImeTimer() {
+  _armImeTimer(windowMs = IME_PAIR_MS) {
     if (this.imeChain.timer) clearTimeout(this.imeChain.timer);
     // Wall-clock fallback for a deletion nothing follows (event timestamps decide everything else)
     this.imeChain.timer = setTimeout(() => {
@@ -389,7 +421,7 @@ export class SmartKeystrokeRecorder {
         this._resolveImeChain();
         if (this.onLiveUpdate) this.onLiveUpdate(this.getLiveStats());
       }
-    }, IME_PAIR_MS * 3);
+    }, Math.max(IME_PAIR_MS * 3, windowMs + IME_PAIR_MS));
   }
 
   /** Apply a held deletion chain as one net change. */
@@ -445,7 +477,7 @@ export class SmartKeystrokeRecorder {
         ? -1
         : this.pendingKeyStrokes.findIndex(
             (entry) =>
-              entry.t <= t + IME_PAIR_MS &&
+              entry.t <= t + IME_COMPOSITION_PAIR_MS &&
               (entry.char === char ||
                 codeMatchesInsertedChar(entry.code, char, composition) ||
                 (entry.composing && /^Key[A-Z]$/.test(entry.code) && (composition || HANGUL_JAMO_RE.test(char)))),

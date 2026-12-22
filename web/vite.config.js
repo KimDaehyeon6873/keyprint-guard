@@ -10,7 +10,7 @@ export default defineConfig({
     assetsDir: 'assets',
     target: 'es2022',
     rollupOptions: {
-      input: ['index.html', 'korean-study.html'],
+      input: ['index.html', 'korean-study.html', 'ime-debug.html'],
     },
   },
   optimizeDeps: {
