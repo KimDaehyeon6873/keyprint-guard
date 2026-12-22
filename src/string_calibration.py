@@ -115,6 +115,14 @@ def text_to_keystrokes(text: str) -> List[str]:
             out.extend(_COMPOUND.get(_JUNG[jung], [_JUNG[jung]]))
             if jong:
                 out.extend(_COMPOUND.get(_JONG[jong], [_JONG[jong]]))
+        elif 0x1100 <= cp <= 0x1112:
+            out.append(_CHO[cp - 0x1100])
+        elif 0x1161 <= cp <= 0x1175:
+            jung_ch = _JUNG[cp - 0x1161]
+            out.extend(_COMPOUND.get(jung_ch, [jung_ch]))
+        elif 0x11A8 <= cp <= 0x11C2:
+            jong_ch = _JONG[cp - 0x11A7]
+            out.extend(_COMPOUND.get(jong_ch, [jong_ch]))
         elif ch in _COMPOUND:
             out.extend(_COMPOUND[ch])
         else:

@@ -37,6 +37,15 @@ export function textToKeystrokes(text) {
       const jong = idx % 28;
       out.push(CHO[cho], ...jamoKeys(JUNG[jung]));
       if (jong) out.push(...jamoKeys(JONG[jong]));
+    } else if (cp >= 0x1100 && cp <= 0x1112) {
+      // macOS / WebKit / Blink NFD Conjoining Choseong (ᄀ..ᄒ) -> Compatibility Jamo
+      out.push(CHO[cp - 0x1100]);
+    } else if (cp >= 0x1161 && cp <= 0x1175) {
+      // Conjoining Jungseong (ᅡ..ᅵ), expanding compound vowels (ᅪ -> ㅗ, ㅏ)
+      out.push(...jamoKeys(JUNG[cp - 0x1161]));
+    } else if (cp >= 0x11a8 && cp <= 0x11c2) {
+      // Conjoining Jongseong (ᆨ..ᇂ), expanding compound batchim (ᆪ -> ㄱ, ㅅ)
+      out.push(...jamoKeys(JONG[cp - 0x11a7]));
     } else if (COMPOUND[ch]) {
       out.push(...COMPOUND[ch]);
     } else {

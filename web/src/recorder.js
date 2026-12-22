@@ -12,6 +12,58 @@ const PENDING_TTL_MS = 1000;
 // consonant moving to the next syllable (간 + ㅏ → 가나) can pass through an intermediate "가".
 const IME_PAIR_MS = 30;
 const HANGUL_JAMO_RE = /[\u1100-\u11ff\u3130-\u318f]/;
+const NON_ALPHA_CODE_CHARS = {
+  Space: ' ',
+  Period: '.>',
+  Comma: ',<',
+  Slash: '/?',
+  Semicolon: ';:',
+  Quote: '\'"',
+  BracketLeft: '[{',
+  BracketRight: ']}',
+  Minus: '-_',
+  Equal: '=+',
+  Backquote: '`~',
+  Backslash: '\\|',
+  Digit1: '1!',
+  Digit2: '2@',
+  Digit3: '3#',
+  Digit4: '4$',
+  Digit5: '5%',
+  Digit6: '6^',
+  Digit7: '7&',
+  Digit8: '8*',
+  Digit9: '9(',
+  Digit0: '0)',
+  Numpad0: '0',
+  Numpad1: '1',
+  Numpad2: '2',
+  Numpad3: '3',
+  Numpad4: '4',
+  Numpad5: '5',
+  Numpad6: '6',
+  Numpad7: '7',
+  Numpad8: '8',
+  Numpad9: '9',
+  NumpadDecimal: '.',
+  NumpadAdd: '+',
+  NumpadSubtract: '-',
+};
+
+function codeMatchesInsertedChar(code, char, composition) {
+  if (!code || !char) return false;
+  if (HANGUL_JAMO_RE.test(char)) {
+    return /^Key[A-Z]$/.test(code);
+  }
+  const allowed = NON_ALPHA_CODE_CHARS[code];
+  if (allowed) {
+    return allowed.includes(char);
+  }
+  if (/^Key[A-Z]$/.test(code) && composition) {
+    return code.slice(3).toLowerCase() === char.toLowerCase();
+  }
+  return false;
+}
 
 const CODE_SHORT_LABELS = {
   Space: '␣',
@@ -139,6 +191,20 @@ export class SmartKeystrokeRecorder {
     this.lastStroke = null;
   }
 
+  // Only reset when external value mutation actually changes expanded keystrokes (ignore NFD<->NFC normalization)
+  _syncExternalMutation() {
+    if (this.inputEl.value === this.lastInputValue) return;
+    const nextKeys = textToKeystrokes(this.inputEl.value);
+    if (
+      nextKeys.length === this.prevKeys.length &&
+      nextKeys.every((k, i) => k === this.prevKeys[i])
+    ) {
+      this.lastInputValue = this.inputEl.value;
+      return;
+    }
+    this.reset();
+  }
+
   _makeStroke({ code, char, t, source, synthetic = false }) {
     return {
       code: code || null,
@@ -184,7 +250,7 @@ export class SmartKeystrokeRecorder {
     this.inputEl.addEventListener('keydown', (e) => {
       if (this.inputEl.readOnly && e.key !== 'Enter') return;
       const now = eventTime(e);
-      if (this.inputEl.value !== this.lastInputValue) this.reset();
+      this._syncExternalMutation();
 
       if (e.key === 'Enter') {
         if (e.repeat) { e.preventDefault(); return; }
@@ -226,8 +292,9 @@ export class SmartKeystrokeRecorder {
 
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (!PRINTABLE_CODE_RE.test(code)) return; // touch keyboards: text arrives via `input`
-      const char = e.key && [...e.key].length === 1 ? e.key : null;
-      const composing = e.isComposing || e.key === 'Process';
+      const rawSingle = e.key && [...e.key].length === 1 ? textToKeystrokes(e.key) : [];
+      const char = rawSingle.length === 1 ? rawSingle[0] : null;
+      const composing = e.isComposing || e.key === 'Process' || e.key === 'Dead' || e.keyCode === 229;
       if (e.repeat) {
         this.pendingKeyStrokes.push({ t: now, char, composing, code, stroke: null });
         return;
@@ -253,12 +320,14 @@ export class SmartKeystrokeRecorder {
       if (entry.stroke && entry.stroke.upTime === null) entry.stroke.upTime = now;
       if (entry.raw && entry.raw.up === null) entry.raw.up = now;
       this.pendingKeyDeletes = this.pendingKeyDeletes.filter((raw) => raw !== entry.raw && !raw.rep);
-      this.pendingKeyStrokes = this.pendingKeyStrokes.filter((pending) => pending.code !== code || pending.composing);
+      this.pendingKeyStrokes = this.pendingKeyStrokes.filter(
+        (pending) => pending.code !== code || (pending.composing && /^Key[A-Z]$/.test(code)),
+      );
       if (q.length === 0) this.activeDown.delete(code);
     });
 
     this.inputEl.addEventListener('beforeinput', (e) => {
-      if (this.inputEl.value !== this.lastInputValue) this.reset();
+      this._syncExternalMutation();
       const { value, selectionStart, selectionEnd } = this.inputEl;
       if (selectionStart === null || selectionStart === undefined) return;
       this.beforeInput = {
@@ -372,8 +441,15 @@ export class SmartKeystrokeRecorder {
       (isReplacement && !composition) || externalText;
     const inserted = added.map((char, i) => {
       const t = times[i];
-      const idx = externalText ? -1 : this.pendingKeyStrokes.findIndex((entry) =>
-        entry.t <= t + IME_PAIR_MS && (entry.char === char || (entry.composing && (composition || HANGUL_JAMO_RE.test(char)))));
+      const idx = externalText
+        ? -1
+        : this.pendingKeyStrokes.findIndex(
+            (entry) =>
+              entry.t <= t + IME_PAIR_MS &&
+              (entry.char === char ||
+                codeMatchesInsertedChar(entry.code, char, composition) ||
+                (entry.composing && /^Key[A-Z]$/.test(entry.code) && (composition || HANGUL_JAMO_RE.test(char)))),
+          );
       const pending = idx >= 0 ? this.pendingKeyStrokes.splice(idx, 1)[0] : null;
       if (pending?.stroke) {
         pending.stroke.char = char;
@@ -489,7 +565,7 @@ export class SmartKeystrokeRecorder {
    */
   extractCleanStroke({ resolvePending = true } = {}) {
     if (resolvePending) {
-      if (this.inputEl.value !== this.lastInputValue) this.reset();
+      this._syncExternalMutation();
       this._resolveImeChain();
     }
     const uniqueHolds = [];

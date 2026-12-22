@@ -1132,6 +1132,73 @@ unit('Counterbalanced 4-device Williams Latin Square, 2-beolsik mismatch & Devic
   console.log('  ✓ EvalStudyManager privacy redaction, lockAdaptation & JSONL merge');
 }
 
+unit('macOS NFD Conjoining Hangul Jamo (U+1100..U+11FF), Space/Period commit & NFC normalization preserve clean digraphs', () => {
+  // 1) NFC and NFD forms decompose to identical 2-beolsik keystroke arrays
+  const sampleKo = '맑은 바람과 꽃잎이 열린다.';
+  check(
+    JSON.stringify(textToKeystrokes(sampleKo)) === JSON.stringify(textToKeystrokes(sampleKo.normalize('NFD'))),
+    'NFC vs NFD textToKeystrokes parity (including compound vowels & batchim)',
+  );
+
+  // 2) Full sentence typed with macOS NFD Choseong (U+1100..U+1112) + Process Space/Period commits
+  const { el, rec } = newRecorder();
+  const sentence = '바람이 불어오는 곳으로 천천히 걸어가면 새로운 풍경이 열린다.';
+  let t = 1000;
+  let committed = '';
+  for (const ch of sentence) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0xac00 && cp <= 0xd7a3) {
+      const nfd = ch.normalize('NFD');
+      t += 120;
+      keydown(el, t, 'KeyQ', 'Process', { isComposing: false });
+      setValue(el, t, committed + nfd[0], 'insertCompositionText');
+      keyup(el, t + 75, 'KeyQ', 'Process');
+
+      for (const key of textToKeystrokes(nfd[1])) {
+        t += 115;
+        keydown(el, t, 'KeyK', 'Process', { isComposing: true });
+        setValue(
+          el,
+          t,
+          committed + (key === textToKeystrokes(nfd[1]).at(-1) ? nfd.slice(0, 2).normalize('NFC') : nfd[0]),
+          'insertCompositionText',
+        );
+        keyup(el, t + 70, 'KeyK', 'Process');
+      }
+      if (nfd.length >= 3) {
+        const jongKeys = textToKeystrokes(nfd[2]);
+        jongKeys.forEach((_, ji) => {
+          t += 115;
+          keydown(el, t, 'KeyA', 'Process', { isComposing: true });
+          setValue(
+            el,
+            t,
+            committed + (ji === jongKeys.length - 1 ? ch : nfd.slice(0, 2).normalize('NFC')),
+            'insertCompositionText',
+          );
+          keyup(el, t + 70, 'KeyA', 'Process');
+        });
+      }
+      committed += ch;
+    } else {
+      t += 130;
+      const code = ch === ' ' ? 'Space' : 'Period';
+      // Pressing Space/Period while previous Hangul syllable was composing (key = 'Process', isComposing = true)
+      keydown(el, t, code, 'Process', { isComposing: true });
+      setValue(el, t, committed + ch, 'insertText');
+      keyup(el, t + 75, code, ch);
+      committed += ch;
+    }
+  }
+  // Simulate OS/IME normalizing value between NFD and NFC on Enter without firing `input`
+  el.value = el.value.normalize('NFD');
+  const out = rec.extractCleanStroke();
+  const validation = validateSentenceCapture(out, sentence);
+  check(validation.ok && out.cleanDigraphCount >= 65, `macOS NFD digraphs=${out.cleanDigraphCount}, validation=${JSON.stringify(validation)}`);
+  check(rec.stack.every((s) => !s.synthetic), `macOS NFD synthetic=${rec.stack.filter((s) => s.synthetic).length}`);
+  check(out.inputMode === 'keyboard', `macOS NFD mode=${out.inputMode}`);
+});
+
 // Verify async sha256Hex matches Node crypto too
 const asyncDigest = await sha256Hex(new TextEncoder().encode('keyprint-guard-v4'));
 check(
