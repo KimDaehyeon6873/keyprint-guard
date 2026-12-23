@@ -487,6 +487,7 @@ AI Hub 중학생 국어 서술형 답안(평가용 `VS` 분할 `46`명)에서도
 | 예외 입력 및 경계 상황 | 시스템 방어 및 처리 방식 |
 | :--- | :--- |
 | **오타 수정(`Backspace`) 및 긴 멈춤** | 오염된 경계 전이만 제외하고 앞뒤 정상 타이핑 리듬 구간을 봉합해 보존합니다. |
+| **브라우저별 한글 IME 조합 편차** | Safari 27+의 `insertReplacementText`(`isComposing: false`) 자모 확장·`input→keydown` 순서 역전 및 macOS NFD 첫가끝 자모(`U+1100`\~`U+11FF`)를 표준 두벌식 물리 타건과 하드웨어 `downTime`으로 무손실 복원합니다. |
 | **복사·붙여넣기 및 자동완성** | 붙여넣기 이벤트를 차단하고, 일괄 문자열 치환은 유효 타건 측정에서 자동 배제합니다. |
 | **너무 짧은 입력 · 암호 불일치** | 문장은 유효 전이 `8개` 이상, 암호는 `4개` 이상(신규 암호 `12자 이상`) 조건 미달 시 즉시 안내합니다. |
 | **추론 중 연타 제출 · 언어/탭 전환** | 진행 중 중복 제출을 잠그며, 방 변경·언어 전환 시 이전 비동기 추론 결과를 자동 폐기하고 미제출 연습 문장은 언어·서브탭별로 보존합니다. |
@@ -504,7 +505,7 @@ AI Hub 중학생 국어 서술형 답안(평가용 `VS` 분할 `46`명)에서도
 ### 7.1 Zero-Server 브라우저 로컬 추론 아키텍처 채택 이유
 1. **원시 타건 프라이버시 및 무서버 운영**: 학습한 두 모델을 `ONNX (Opset 17)`로 변환해 브라우저 `ONNX Runtime Web`(단일 스레드 `WASM SIMD`)에서 실행하므로, 별도 GPU/CPU 추론 서버 비용 없이 정적 호스팅만으로 상시 운영됩니다.
 2. **초저지연 실시간 응답**: 네트워크 왕복 지연 없이 기기 내부에서 `1.5`\~`5 ms` 수준으로 임베딩을 추출하며, 매 판정마다 실측 추론 시간을 화면에 투명하게 표시합니다.
-3. **자동화된 배포 무결성 검증**: GitHub Actions([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml))가 빌드 단계에서 포트폴리오 지표 정합성(`refresh_portfolio.py --check`), Python↔JS 수치 일치성(`8,147개`), 256문장 팬그램·쿨타임 샘플링 검증, 실제 헤드리스 브라우저 ONNX 추론 및 배포본 SHA-256 대조를 모두 통과해야만 페이지를 갱신합니다.
+3. **자동화된 배포 무결성 검증**: GitHub Actions([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml))가 빌드 단계에서 포트폴리오 지표 정합성(`refresh_portfolio.py --check`), Python↔JS 수치 일치성 및 Safari 27+·macOS NFD 한글 IME 회귀 검증(`8,157개`), 256문장 팬그램·쿨타임 샘플링 검증, 실제 헤드리스 브라우저 ONNX 추론 및 배포본 SHA-256 대조를 모두 통과해야만 페이지를 갱신합니다(실시간 브라우저 입력기 이벤트 진단기 [`ime-debug.html`](https://kimdaehyeon6873.github.io/keyprint-guard/ime-debug.html) 함께 배포).
 
 ### 7.2 보안 시스템으로 쓸 때 고려할 점 (현재는 시연용)
 
@@ -596,7 +597,7 @@ npm ci
 # 로컬 개발 서버 실행 (다기기 실측 및 스마트폰 HTTPS 모션 센서 연동 시: npm run field-study)
 npm run dev
 
-# Python↔JS 수치 일치성(8,147개 항목), 256문장 팬그램·쿨타임 샘플링 검증, 프로덕션 빌드 및 브라우저 회귀 테스트
+# Python↔JS 수치 일치성·한글 IME 회귀(8,157개 항목), 256문장 팬그램·쿨타임 샘플링 검증, 프로덕션 빌드 및 브라우저 회귀 테스트
 node scripts/parity_check.mjs
 node scripts/sentence_sampling.mjs
 npm run build
@@ -605,6 +606,9 @@ node scripts/functional_browser.mjs
 node scripts/eval_study_e2e.mjs
 node scripts/offline_smoke.mjs
 node scripts/adversarial_regression.mjs
+
+# (선택) ime-debug.html로 캡처한 실기기 브라우저 IME 이벤트 로그 오프라인 리플레이 검증
+node scripts/replay_ime_log.mjs <captured-ime-log.json>
 ```
 
 ---
@@ -673,6 +677,12 @@ node scripts/adversarial_regression.mjs
 - **원인**: 기존 `SentenceDeck`이 탭 닫힘 시 초기화되는 `sessionStorage`에 의존하고 재셔플 경계에서 직전 `1문장`만 중복 검사했으며, 한↔영 전환 시 아직 제출하지 않은 대기 문장까지 소모 처리했기 때문이었습니다.
 - **시도**: 문장 풀을 언어별 `128개`(`일반 96 + 전 물리 키 커버 팬그램 32`, 총 `256개`)로 2배 확장하고, `localStorage` 다중 탭 리비전 동기화, 재셔플 경계 `최근 48문장 슬라이딩 쿨타임`, `4문장 버킷` 일반·팬그램 균형 인터리빙, 미제출 문장 보존을 적용했습니다([`web/src/sentences.js`](web/src/sentences.js)).
 - **결과**: 임의 시점의 5문장 등록마다 팬그램 `1`\~`2개`가 자동 포함되어 전 자판 영역 운지 특성을 고르게 포착하며, 5사이클(`640회`) 연속 추출 자동 검증에서 최소 **`49문장` 간격 무중복** 및 기존 타이핑 평가 로그(`IndexedDB`)와의 완전 격리를 확인했습니다.
+
+#### [사례 9] macOS Safari 27+(`insertReplacementText`·이벤트 역전) 및 NFD 첫가끝 자모 한글 입력 누락 해결
+- **문제**: macOS 내장 키보드로 Chrome에서는 정상 작동하던 한국어 문장 입력이 **Safari 27.3(WebKit)** 에서만 *"추출된 연속 리듬 구간이 부족합니다"* 경고와 함께 제출이 차단되었습니다.
+- **원인**: 정적 진단 페이지([`web/ime-debug.html`](web/ime-debug.html))와 리플레이 도구([`web/scripts/replay_ime_log.mjs`](web/scripts/replay_ime_log.mjs))로 실제 타건 로그(`"안녕하세요 반가워요"`, `23타`)를 수집·재현한 결과 세 가지 엔진 차이를 확인했습니다. ① Safari 27+가 한글 모음·받침 조합(`ㅇ → 아 → 안`)을 `isComposing: false` 상태의 `insertReplacementText`(자동완성 치환 타입)로 발생시켜 `23타` 중 `13타`가 합성 입력(`synthetic: true`)으로 오판되었고, ② WebKit이 `beforeinput → input`을 물리 `keydown`(더 이른 하드웨어 HID 타임스탬프 보유)보다 먼저 전달해 연음 경계(`안녕핫 → 안녕하세`)와 음절 시작에서 키 매칭이 어긋났으며, ③ macOS NFD 경로의 첫가끝 자모(`U+1100`\~`U+11FF`)가 호환 자모(`U+3131`\~`U+3163`)로 변환되지 않았습니다.
+- **시도**: ① 두벌식 자모 공간에서 기존 키 삭제 없이(`removed === 0`) 한글 자모만 확장되는 `insertReplacementText`는 정상 조합으로 분리하고(영문 오타 자동교정 `teh → the` 차단은 그대로 유지), ② 연음 재삽입 완료 즉시 조합 체인을 확정해 후행 `keydown`을 직전 소프트 자모에 하드웨어 `downTime` 기준으로 인플레이스 결합하며, ③ Python([`src/string_calibration.py`](src/string_calibration.py))·JS([`web/src/features.js`](web/src/features.js)) 양쪽 자모 분해기에 `U+1100`\~`U+11FF`(복합 모음·겹받침 포함) 정규화와 NFD↔NFC 무손실 동기화를 적용했습니다([`web/src/recorder.js`](web/src/recorder.js)).
+- **결과**: 동일 Safari 27.3 실측 로그 리플레이에서 유효 디그래프가 **`2개`(합성 `13개`, `mixed` 오판) → `22/22개` 전량 복원**(합성 **`0개`**, 거짓 봉합 **`0회`**, `keyboard` 모드 및 마지막 `ㅇ→ㅛ` `-8 ms` 롤오버까지 정확 보존)되었으며, 회귀 테스트를 포함한 `8,157/8,157` 검증을 통과했습니다.
 
 ### 9.3 향후 개선 계획 (데이터 · 모델 · 서비스)
 1. **[데이터 측면] 다수 참가자·다일간 교차 기기 코퍼스 확장 및 무지도 스위치 적응**: §5.10에서 구축한 6종 입력 환경 실측 파이프라인(`213`건 파일럿: 5종 물리 스위치 홀드 서열·물리 일관 홀드 보정 및 `iOS`·`Android` 자세 게이팅 `DeviceMotion` 융합 검증 완료)을 바탕으로, `20명 이상` 다수 피험자와 다일(Multi-day) 세션으로 표본을 확대하고 사용자 선언 없이 타건 초기 수 타만으로 스위치 편차(`Δh`)를 자동 추정하는 무지도 온라인 적응으로 확장할 계획입니다.
